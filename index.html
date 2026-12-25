@@ -48,10 +48,12 @@ h1{font-weight:900;font-size:42px;line-height:1.05;margin:0 0 10px}
 <div id="card"><div><div id="stars" hidden></div><h1 id="t">Pagoda Path</h1>
 <p id="p"></p>
 <div id="isles" role="group" aria-label="Choose an island"></div><div id="strip" role="img" aria-label="Your song, one block for each phrase" hidden></div><div id="btns"><button id="go">Begin the climb</button><button id="b2" hidden></button><button id="b3" hidden>Download song</button><button id="b4" hidden>Islands</button></div><p id="msg" role="status" hidden></p>
-<small id="tip">You walk by yourself. Space or the big button switches colour. Tap ▶ to stop or go, hold ◀ to step back. Best with sound.</small></div></div>
+<small id="tip">You walk by yourself. Space or the big button switches colour. Tap ▶ to stop or go, hold ◀ to step back. Best with sound: turn up your media volume.<br>Version 6</small></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 'use strict';
+{let ok=false;try{const c=document.createElement('canvas');ok=!!(window.THREE&&(c.getContext('webgl2')||c.getContext('webgl')))}catch(e){}
+ if(!ok){document.getElementById('p').textContent=window.THREE?'This browser has 3D graphics turned off, so the game cannot start. Please try Chrome or Safari, or turn on graphics acceleration in your browser settings.':'Part of the game could not load. Please check your internet connection and reload the page.';document.getElementById('go').hidden=document.getElementById('tip').hidden=true;throw new Error('cannot draw 3D')}}
 const T=THREE,V=(x,y,z)=>new T.Vector3(x,y,z),$=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let seed=88;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -259,7 +261,16 @@ const dropRing=q=>{scene.remove(q.m);q.m.geometry.dispose();q.m.material.dispose
 /* ---------- sound: all synthesised, a five-note scale for each island ---------- */
 const midi=d=>62+12*Math.floor(d/5)+I.scale[((d%5)+5)%5],hz=m=>440*2**((m-69)/12);
 let AC=null,bus,wet,lp,master,muted=false,off=null,kotoBuf={};
-function audioOn(){if(AC){AC.resume();return}const K=window.AudioContext||window.webkitAudioContext;if(!K)return;try{AC=new K()}catch(e){AC=null;return}graph()}
+/* phones: play as media, so an iPhone's silent switch does not mute the game, and wake the sound again after calls, locks or app switches */
+let hush=null;
+function wake(){if(!AC)return;if(AC.state!='running'){const p=AC.resume();if(p&&p.then)p.then(sound,()=>{})}if(hush&&hush.paused&&!muted){const p=hush.play();if(p&&p.catch)p.catch(()=>{})}}
+function asMedia(){try{if(navigator.audioSession){navigator.audioSession.type='playback';return}}catch(e){}
+ if(!/iP(hone|ad|od)/.test(navigator.userAgent)&&!(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1))return;
+ const n=4000,b=new Uint8Array(44+n).fill(128),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
+ hush=document.createElement('audio');hush.setAttribute('playsinline','');hush.loop=true;hush.src='data:audio/wav;base64,'+btoa(String.fromCharCode(...b))}
+const sound=()=>{const off=AC&&!muted&&AC.state!='running';$('mute').textContent=muted?'Sound off':off?'Tap for sound':'Sound on'};
+function audioOn(){if(AC){wake();return}asMedia();const K=window.AudioContext||window.webkitAudioContext;if(!K)return;try{AC=new K()}catch(e){AC=null;return}graph();AC.onstatechange=sound;
+ const u=AC.createBufferSource();u.buffer=AC.createBuffer(1,1,22050);u.connect(AC.destination);u.start(0);wake();setTimeout(sound,600)}
 const level=()=>muted?0:{bali:.5,lanka:.56}[I.kind]||.64;
 function graph(raw){
  master=AC.createGain();master.gain.value=level();const cp=AC.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=5;lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=16000;bus=AC.createGain();bus.connect(raw?AC.destination:lp);lp.connect(cp);cp.connect(master);master.connect(AC.destination);
@@ -450,11 +461,12 @@ let downAt=0;const press=k=>{if(S.mode!='play')return;if(k=='R')downAt=performan
 const lift=k=>{if(!input[k])return;input[k]=0;input.latch=k=='R'&&performance.now()-downAt<260?+!input.was:input.was};
 for(const[id,k]of[['bL','L'],['bR','R']]){const b=$(id);b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}press(k)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>lift(k)}
 $('bA').onpointerdown=e=>{e.preventDefault();swap()};
-function mute(){muted=!muted;$('mute').textContent=muted?'Sound off':'Sound on';if(AC)master.gain.setTargetAtTime(level(),AC.currentTime,.03)}$('mute').onclick=()=>{mute();$('mute').blur()};
+function mute(){if(AC&&!muted&&AC.state!='running'){wake();return}if(!AC)audioOn();muted=!muted;sound();if(hush)muted?hush.pause():wake();if(AC)master.gain.setTargetAtTime(level(),AC.currentTime,.03)}$('mute').onclick=()=>{mute();$('mute').blur()};
 const KEY={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R'};
 addEventListener('keydown',e=>{if(e.code=='KeyM'&&!e.repeat)return mute();if(S.mode!='play')return;const k=KEY[e.code];if(k){e.preventDefault();if(!e.repeat)press(k)}else if(e.code=='Space'){e.preventDefault();if(!e.repeat)swap()}});
 addEventListener('keyup',e=>{const k=KEY[e.code];if(k)lift(k);if(e.code=='Space'&&S.mode=='play')e.preventDefault()});
-addEventListener('blur',()=>{lift('L');lift('R')});document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():AC.resume()});
+addEventListener('blur',()=>{lift('L');lift('R')});document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden){AC.suspend();if(hush)hush.pause()}else wake()});
+for(const e of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(e,wake,{capture:true,passive:true});
 /* ---------- camera: whole island on cards, close follow in play ---------- */
 function bounds(){const bb={l:99,r:-99,b:99,t:-99};for(const[x,y,z]of[...COAST.map(([x,z])=>[x,0,z]),...COAST.map(([x,z])=>[x*.8,-4,z*.8]),[PEAK[0],12,PEAK[1]]]){const p=V(x,y,z),a=p.dot(RT),b=p.dot(UP);bb.l=Math.min(bb.l,a);bb.r=Math.max(bb.r,a);bb.b=Math.min(bb.b,b);bb.t=Math.max(bb.t,b)}return bb}
 const view={x:0,y:0,h:0};function resize(){ren.setSize(innerWidth,innerHeight);view.h=0}addEventListener('resize',resize);
