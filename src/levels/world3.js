@@ -1,0 +1,40 @@
+import { Level } from './builder.js';
+export const world3 = [
+  () => new Level({ id: 'stepwell', name: 'The Stepwell', goalType: 'shikhara' })
+    .dev('well', { n: 3 })
+    .begin(0, 4, 2)
+    .map(4, -5, -1, ['########', '..######', '..######', '..######'])
+    .stairs(-5, -5, 'S', 4, 2)
+    .map(2, -5, -7, ['##', '##']).use('sluice', -4, 2, -5, 'well', { label: 'Work the sluice' })
+    .when('well', [0], l => { l.stairs(-5, -11, 'S', 4, 0); l.map(0, -5, -13, ['####', '####']); })
+    .lantern(-2, 0, -13)
+    .pool(0, -7, 6.9, 9, [-.25, 1.8, 3.8], 'well', { deep: 5, tank: true })
+    .group('well', [0, 0, 0], [{}, { p: [0, 2, 0] }, { p: [0, 4, 0] }], l => { l.map(0, -3, -6, ['=======']); l.use('wheel', 0, 0, -5, 'well', { label: 'Open the raft’s valve', side: true }); }, { style: 'raft', dur: 3 })
+    .map(4, 4, -7, ['###', '###', '###']).lantern(6, 4, -5)
+    .stairs(5, -8, 'N', 4, 4).map(6, 4, -14, ['###', '###', '###']).map(6, -1, -13, ['bb#aa']).map(6, 1, -15, ['b', 'b'])
+    .map(6, 0, -17, ['###', '###']).relic(2, 6, -17, 'A stonecutter’s thumbprint', 'Pressed into the mortar on the last course, eight centuries before you.')
+    .map(6, -6, -15, ['#####', '#####', '#####', '#####']).finish(-5, 6, -14)
+    .bell(10, 4, -2)
+    .add('shikhara', -9, 6, -18, { s: 1.4, hero: true }).add('chhatri', 6, 4, -1, { s: 1 }).add('chhatri', -8, 4, 1, { s: 1 }).add('colonnade', 9, 4, -9, { n: 5, ry: 90 }).add('shikhara', 11, 4, -17, { s: .9 }).add('tree', -8, 4, -3, { kind: 'banyan' }).add('tree', 5, 4, 3, { kind: 'frangipani' }).add('tree', 8, 6, -15, { kind: 'frangipani' }).add('stepwall', 0, 4, -7)
+    .tip(0, 1, 3, 'Water once filled this court to the brim. The sluice still turns.')
+    .tip(-5, -6, 1.6, 'Low water opens the deep steps. High water carries the raft.'),
+
+  () => new Level({ id: 'sundial', name: 'The Sundial Court', goalType: 'shikhara', sunDev: 'sun' })
+    .dev('sun', { n: 3 }).dev('gate')
+    .begin(0, 0, 3)
+    .map(0, -2, -8, ['#####', '#####', '##.##', '#####', '#####', '.###.', '.###.', '#####', '#####', '#####', '#####', '#####'])
+    .use('dial', 2, 0, -8, 'sun', { label: 'Move the hour' })
+    .when('sun', [0], l => l.tiles.push(...[3, 4, 5, 6, 7].map(x => shade(l, x, -6))))
+    .when('sun', [1], l => l.tiles.push(...[9, 10, 11, 12, 13].map(z => shade(l, 0, -z))))
+    .when('sun', [2], l => l.tiles.push(...[3, 4, 5, 6, 7].map(x => shade(l, -x, -6))))
+    .map(0, 8, -7, ['###', '###', '###']).lantern(10, 0, -7).map(0, 9, -4, ['b', 'b']).map(0, 8, -2, ['###', '###']).relic(10, 0, -1, 'A merchant’s tally', 'Twelve bolts of indigo, nine of saffron. The tenth is crossed out and marked “for the shade.”')
+    .map(0, -10, -7, ['###', '###', '###']).lantern(-10, 0, -5).map(0, -9, -13, ['#', '#', 'b', '#', 'a', 'a']).map(0, -10, -14, ['##']).use('lever', -10, 0, -13, 'gate', { label: 'Raise the temple stair' })
+    .map(0, -1, -16, ['###', '###', '###'])
+    .group('gate', [0, 0, 0], [{ p: [0, -4, 0] }, {}], l => l.stairs(0, -17, 'N', 4, 0), { style: 'rise', dur: 2.4 })
+    .map(2, -2, -25, ['#####', '#####', '#####', '#####', '#####']).finish(0, 2, -24)
+    .bell(-6, 0, 2)
+    .add('gnomon', 0, 0, -6, { h: 6.2 }).add('shikhara', 0, 2, -30, { s: 1.6, hero: true }).add('chhatri', 5, 0, 1, { s: 1.1 }).add('chhatri', -5, 0, -1, { s: .9 }).add('colonnade', 6, 0, -12, { n: 5, ry: 90 }).add('tree', -5, 0, 4, { kind: 'banyan' }).add('tree', 13, 0, -4, { kind: 'frangipani' }).add('tree', -13, 0, -10, { kind: 'frangipani' }).add('stele', -2, 0, 3)
+    .tip(0, 0, 2.2, 'These stones cannot bear the sun. They hold only in the tower’s shadow.')
+    .tip(1, -7, 1.6, 'Turn the dial and the hour turns with it.'),
+];
+const shade = (l, x, z) => ({ x, y: 0, z, n: [0, 1, 0], dx: 0, dz: 0, rise: 0, c: -1, echo: false, g: -1, cond: l._cond, kind: 'shade' });
