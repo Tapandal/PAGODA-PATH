@@ -1,10 +1,11 @@
 // Live simulation: continuous movement, moving architecture, rings of light, wind, falling and checkpoints.
+import { waves, PHRASES, REACH_OUT } from './tempo.js';
 import { graph, trace, placeTile, lerpPose, applyPose, heightOn, condOk, objPos, near, usable, nextVal, REACH } from './logic.js';
-const SPEED = 2.8, RUN = 4.3, STEP = .3, RING = 5.2, HOLD = 3.6;
+const SPEED = 2.8, RUN = 4.3, STEP = .3;
 const ease = t => t * t * t * (t * (t * 6 - 15) + 10);
 
 export class Sim {
-  constructor(level) {
+  constructor(level, fast = false) {
     this.L = level; this.events = []; this.t = 0;
     this.devs = level.devs.map(d => d.init); this.colour = level.colour;
     this.lit = level.lanterns.map(() => false); this.found = level.relics.map(() => false);
@@ -12,12 +13,18 @@ export class Sim {
     this.mode = 'play'; this.safe = { ...level.start }; this.tile = -1; this.steps = 0; this.falls = 0;
     this.anim = level.groups.map(g => { const v = this.devs[g.dev]; return { from: v, to: v, t: 1 }; });
     this.charge = new Float32Array(level.tiles.length); this.show = new Float32Array(level.tiles.length);
-    this.rings = []; this.bellT = level.bells.map((b, i) => 1 + i * 1.3); this.bellN = level.bells.map(() => 0);
+    this.rings = []; this.bellT = level.bells.map(() => 9); this.bellN = level.bells.map(() => 0); this.beat = 0; this.heard = null; this.pace = null; this.nextRing = 4; this.tempo(fast);
+    this.song = []; this.extra = 0; // one entry per wave that reached the player: {k, p} when matched, null for a gap
     this.clock = level.devs.map(() => 0); this.swapAt = -9; this.resonance = 0; this.path = null; this.want = null; this.sight = null; this.gust = level.winds.map(() => 0);
     this.segs = trace(level, this.devs, this.colour); this.snapAnim(); this.frames();
     level.tiles.forEach((t, i) => { this.show[i] = this.solidNow(t, i) ? 1 : 0; });
     this.checkpoint = { ...level.start };
   }
+  tempo(fast) { this.wave = waves(this.L.world ?? 0, fast); }
+  /** While music plays, beats are counted from the music itself, so waves keep time even when the picture runs slowly. */
+  follow(beat, dt) { const d = beat === null || this.heard === null ? -1 : beat - this.heard; this.heard = beat; this.pace = d >= 0 && d < 4 ? d / dt : null; if (this.pace === null) return; const m = this.wave.bar; let e = (beat - this.beat) % m; if (e > m / 2) e -= m; if (e < -m / 2) e += m; this.beat += e * Math.min(1, dt * 3); }
+  /** Which phrase this wave carries. After a full song, further matches fill the gaps. */
+  record(note) { const s = this.song; if (s.length < PHRASES) return s.push(note) - 1; if (!note) return -1; const gap = s.indexOf(null); if (gap < 0) return this.extra++ % PHRASES; s[gap] = note; return gap; }
   emit(type, o = {}) { this.events.push({ type, ...o }); }
   drain() { const e = this.events; this.events = []; return e; }
   snapAnim() { this.L.groups.forEach((g, i) => { const v = this.devs[g.dev]; this.anim[i] = { from: v, to: v, t: 1 }; }); }
@@ -42,7 +49,7 @@ export class Sim {
     if (this.mode !== 'play') return; this.colour ^= 1; this.swapAt = this.t; this.sync(); this.emit('colour', { colour: this.colour });
     for (const r of this.rings) if (r.late && r.k === this.colour) { r.late = 0; this.resonate(r); }
   }
-  resonate(r) { this.resonance = 5; this.emit('resonance', { k: r.k }); for (let i = 0; i < this.charge.length; i++) if (this.charge[i] > 0) this.charge[i] += HOLD; }
+  resonate(r) { this.resonance = 5; this.emit('resonance', { k: r.k, i: this.record({ k: r.k, p: 1 }) }); for (let i = 0; i < this.charge.length; i++) if (this.charge[i] > 0) this.charge[i] += this.wave.hold; }
   /** The mechanism within reach, if any. */
   target() {
     if (this.mode !== 'play') return null; let best = null, bd = 9;
@@ -103,14 +110,17 @@ export class Sim {
       if (f.up < .9) this.drop();
     }
     // rings of light
-    L.bells.forEach((b, i) => { this.bellT[i] -= dt; if (this.bellT[i] <= 0) { this.bellT[i] += b.every; const k = this.bellN[i]++ % 2; this.rings.push({ b: i, x: b.x, y: b.y, z: b.z, k, r: 0 }); this.emit('ring', { bell: i, k }); } });
+    const W = this.wave; this.beat += dt * (this.pace ?? 1 / W.spb);
+    if (this.beat >= this.nextRing) { this.nextRing += W.every; L.bells.forEach((b, i) => { const k = this.bellN[i]++ % 2; this.rings.push({ b: i, x: b.x, y: b.y, z: b.z, k, r: 0 }); this.emit('ring', { bell: i, k }); }); }
+    if (this.nextRing - this.beat > W.every + 1) this.nextRing = Math.ceil(this.beat / W.bar) * W.bar + W.bar; // the player just chose faster waves
+    this.bellT.fill((this.nextRing - this.beat) * W.spb);
+    const px = this.pos.x, pz = this.pos.z, mine = L.bells.reduce((a, b, i) => Math.hypot(b.x - px, b.z - pz) < Math.hypot(L.bells[a].x - px, L.bells[a].z - pz) ? i : a, 0); // with several bells, only the nearest one carries the tune
     for (const r of this.rings) {
-      const r0 = r.r; r.r += RING * dt; if (r.late) r.late = Math.max(0, r.late - dt);
-      L.tiles.forEach((t, i) => { if (!t.echo) return; const f = this.fr[i], d = Math.hypot(f.x - r.x, f.z - r.z); if (d >= r0 && d < r.r && this.colour === r.k && Math.abs(f.y - r.y) < 5) { this.charge[i] = Math.max(this.charge[i], HOLD * (this.resonance > 0 ? 2 : 1)); this.emit('echo', { i }); } });
-      const d = Math.hypot(this.pos.x - r.x, this.pos.z - r.z);
-      if (d >= r0 && d < r.r && Math.abs(this.pos.y - r.y) < 6) { if (this.colour === r.k) { this.emit('touch', { k: r.k }); if (this.t - this.swapAt < .42) this.resonate(r); } else r.late = .14; }
+      const r0 = r.r; r.r += W.speed * dt; if (r.late) { r.late = Math.max(0, r.late - dt); if (!r.late) this.emit('miss', { k: r.k, i: this.record(null) }); }
+      L.tiles.forEach((t, i) => { if (!t.echo) return; const f = this.fr[i], d = Math.hypot(f.x - r.x, f.z - r.z); if (d >= r0 && d < r.r && this.colour === r.k && Math.abs(f.y - r.y) < 6) { this.charge[i] = Math.max(this.charge[i], W.hold * (this.resonance > 0 ? 2 : 1)); this.emit('echo', { i }); } });
+      if (!r.met && r.b === mine && Math.hypot(px - r.x, pz - r.z) < r.r) { r.met = true; if (this.mode !== 'play') continue; if (this.colour !== r.k) r.late = .2; else if (this.t - this.swapAt < .42) this.resonate(r); else this.emit('touch', { k: r.k, i: this.record({ k: r.k, p: 0 }) }); }
     }
-    this.rings = this.rings.filter(r => r.r < 26); this.resonance = Math.max(0, this.resonance - dt);
+    this.rings = this.rings.filter(r => r.r < REACH_OUT); this.resonance = Math.max(0, this.resonance - dt);
     for (let i = 0; i < this.charge.length; i++) if (this.charge[i] > 0) this.charge[i] = Math.max(0, this.charge[i] - dt);
     L.winds.forEach((w, i) => { const p = (this.t + i * 1.7) % w.period, k = p < w.on ? 1 : 0; if (k && this.gust[i] < .1) this.emit('gust', { wind: i }); this.gust[i] += (k - this.gust[i]) * Math.min(1, dt * 5); });
     L.tiles.forEach((t, i) => { const s = condOk(t, this.devs) && (t.c < 0 || t.c === this.colour) && (!t.echo || this.charge[i] > 0) ? 1 : 0; this.show[i] += Math.max(-dt * 3.2, Math.min(dt * 3.2, s - this.show[i])); });

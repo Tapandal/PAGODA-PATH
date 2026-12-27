@@ -26,7 +26,7 @@ export const world5 = [
     .map(0, -2, 0, ['#####', '#####', '#####', '#####']).use('sight', -2, 0, 0, 'sight', { set: 1, label: 'Look through the moon gate', yaw: 52, needs: ['sight', [0]] })
     .when('sight', [1], l => l.stairs(0, -1, 'N', 4, 0, { frag: 1 }))
     .map(2, -2, -8, ['#####', '#####', '#####', '#####']).lantern(2, 2, -5)
-    .map(2, -6, -7, ['eeee']).bell(-4, 2, -11, { every: 3.2 }).map(2, -9, -8, ['###', '###', '###']).lantern(-9, 2, -8)
+    .map(2, -6, -7, ['eeee']).bell(-4, 2, -11).map(2, -9, -8, ['###', '###', '###']).lantern(-9, 2, -8)
     .use('gravity', -9, 2, -6, 'g', { label: 'Turn gravity' }).use('gravity', -2, 2, -8, 'g', { label: 'Turn gravity', needs: ['g', [1, 2, 3]] })
     .cube('g', [0, -.5, -11], 5, [
       ['.....', '.....', '.....', '..b..', '..=..'],

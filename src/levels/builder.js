@@ -43,7 +43,7 @@ export class Level {
   mirror(x, y, z, dev) { this.mirrors.push({ x, y, z, dev: this._dev[dev] }); return this; }
   receptor(x, y, z, dev) { this.devs[this._dev[dev]].derived = true; this.receptors.push({ x, y, z, dev: this._dev[dev] }); return this; }
   veil(x, y, z, k) { this.veils.push({ x, y, z, k }); return this; }
-  bell(x, y, z, o = {}) { this.bells.push({ x, y, z, every: 3.4, ...o }); return this; }
+  bell(x, y, z, o = {}) { this.bells.push({ x, y, z, ...o }); return this; }
   wind(x0, z0, x1, z1, d, o = {}) { this.winds.push({ x0, z0, x1, z1, d: DIR[d], period: 5, on: 2.2, ...o }); return this; }
   pool(x, z, w, d, ys, dev, o = {}) { this.pools.push({ x, z, w, d, ys: [].concat(ys), dev: dev ? this._dev[dev] : -1, ...o }); return this; }
   add(type, x, y, z, o = {}) { this.decor.push({ type, x, y, z, ...o }); return this; }

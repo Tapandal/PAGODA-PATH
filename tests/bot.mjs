@@ -3,8 +3,8 @@ import { LEVELS, load } from '../src/levels/index.js';
 import { solve } from '../src/core/solver.js';
 import { Sim } from '../src/core/sim.js';
 /** drive: optional { sim, step(input) } so the same bot can also steer the finished game inside a browser */
-export function play(l, relics, drive) {
-  const plan = solve(l, { relics }).plan, s = drive ? drive.sim : new Sim(l), dt = 1 / 60; let n = 0;
+export function play(l, relics, drive, fast) {
+  const plan = solve(l, { relics }).plan, s = drive ? drive.sim : new Sim(l, fast), dt = 1 / 60; let n = 0;
   const step = (i = { x: 0, z: 0 }) => { drive ? drive.step(i) : s.update(dt, i); n++; };
   const settle = () => { let k = 0; while (s.L.groups.some((g, i) => s.moving(i) && !s.L.devs[g.dev].auto) && k++ < 400) step(); };
   for (let a = 0; a < plan.length; a++) {
@@ -27,6 +27,6 @@ export function play(l, relics, drive) {
     }
   }
   for (let k = 0; k < 60 && s.mode !== 'won'; k++) step();
-  return { ok: s.mode === 'won' && (!relics || s.found.every(Boolean)), why: s.mode + s.lit, time: (n / 60).toFixed(0) };
+  return { ok: s.mode === 'won' && (!relics || s.found.every(Boolean)), why: s.mode + s.lit, time: (n / 60).toFixed(0), song: s.song };
 }
-export function playAll() { let bad = 0; for (let i = 0; i < LEVELS.length; i++) for (const relics of [false, true]) { const l = load(i), r = play(l, relics); if (!r.ok) bad++; console.log(`${r.ok ? 'PLAYED' : 'STUCK '} ${l.id.padEnd(12)} ${relics ? 'with relic' : 'direct    '} ${r.time || ''}s ${r.ok ? '' : r.why}`); } return bad; }
+export function playAll() { let bad = 0; for (let i = 0; i < LEVELS.length; i++) for (const relics of [false, true]) { const l = load(i), q = play(load(i), relics, null, true), r = play(l, relics); if (!q.ok) { bad++; console.log('STUCK with fast waves', l.id, q.why); } if (!r.ok) bad++; if (r.ok && !r.song.length) { bad++; console.log('NO WAVES', l.id); } console.log(`${r.ok ? 'PLAYED' : 'STUCK '} ${l.id.padEnd(12)} ${relics ? 'with relic' : 'direct    '} ${r.time || ''}s  waves ${r.song?.length} matched ${r.song?.filter(Boolean).length} ${r.ok ? '' : r.why}`); } return bad; }

@@ -9,6 +9,6 @@ const js = out.outputFiles[0].text.replace(/<\/script/g, '<\\/script'), css = re
 const html = readFileSync(at('index.html'), 'utf8')
   .replace('<link rel="stylesheet" href="css/style.css">', () => `<style>${css}</style>`)
   .replace(/<script type="importmap">.*?<\/script>\n?/, '')
-  .replace('<script type="module" src="src/main.js"></script>', () => `<script>window.PP_SINGLE=1</script>\n<script>${js}</script>`);
+  .replace('<script type="module" src="src/main.js"></script>', () => `<script>window.PP_SINGLE=1</script>\n<script type="text/plain" id="lame-src">${readFileSync(at('vendor/lame.min.js'), 'utf8').replace(/<\/script/g, '<\\/script')}</script>\n<script>${js}</script>`);
 writeFileSync(at('play-offline.html'), html);
 console.log(`play-offline.html  ${(html.length / 1024).toFixed(0)} KB`);

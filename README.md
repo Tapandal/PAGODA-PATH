@@ -4,6 +4,8 @@ A 3D puzzle adventure that runs in the browser. You carry a coloured light throu
 
 Fourteen levels, five worlds, one hidden relic in each level. The original rhythm climb is still here too, untouched, in `classic/`.
 
+Match the waves of light to build your own tune in every stage, then play it or save it as an MP3 at the end. Press H for a hint. The MP3 encoder in `vendor/lame.min.js` is [lamejs](https://github.com/zhuker/lamejs), based on [LAME](https://lame.sourceforge.net), used under the LGPL (see `vendor/lame.LICENSE.txt`).
+
 ## Play
 
 - **On the web:** put this folder on GitHub Pages. The steps are in [docs/DEPLOY.md](docs/DEPLOY.md).

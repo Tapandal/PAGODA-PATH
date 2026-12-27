@@ -64,3 +64,11 @@ A walker in a straw hat, indigo jacket and wave-hemmed robe, with a lantern on a
 ## Mood
 
 Every level begins at dusk and turns to dawn as lanterns are lit. Sun, sky, clouds, haze and the music's layers all move together. Camera drama is kept to arrivals, endings and the moment a building moves, and can be switched off.
+
+## Waves and the tune
+
+Every stage has a bell. On the beat of the music it sends out a wave, first in one colour and then in the other. By default a wave leaves every 8 beats (every 12 in the two faster songs), which is 5 to 6 seconds. **Settings, Faster waves** brings them closer together. When a stage has two bells, only the nearest one carries the tune.
+
+Each wave that reaches you is one bar of your tune. Match its colour to play it. Change colour just as it arrives for a perfect match with harmony. A missed wave leaves a gap and never costs anything. After 16 waves the song is full, and later matches fill the gaps. At the end of a stage you can play the tune or save it as an MP3.
+
+**Hints:** H, or the question mark, runs the level solver from exactly where you stand and shows the next step with a trail of gold sparks.

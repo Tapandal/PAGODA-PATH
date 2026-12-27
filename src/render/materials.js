@@ -22,7 +22,7 @@ void cutaway(vec3 w,vec2 px){vec3 a=cameraPosition,b0=uHero,b=uHero-a;float L=le
 `;
 const RINGS = /* glsl */`
 uniform vec4 uRings[8];uniform float uRingY[8];uniform vec3 uColA,uColB;
-vec3 ringLight(vec3 w){vec3 s=vec3(0);for(int i=0;i<8;i++){vec4 r=uRings[i];if(r.z<=0.)continue;float b=r.z-distance(w.xz,r.xy);if(b>0.&&b<4.&&abs(w.y-uRingY[i])<7.){float f=exp(-b*2.4)+.9*exp(-b*b*60.);s+=mix(uColA,uColB,r.w)*f*smoothstep(26.,16.,r.z);}}return s;}
+vec3 ringLight(vec3 w){vec3 s=vec3(0);for(int i=0;i<8;i++){vec4 r=uRings[i];if(r.z<=0.)continue;float b=r.z-distance(w.xz,r.xy);if(b>0.&&b<4.&&abs(w.y-uRingY[i])<14.){float f=exp(-b*2.4)+.9*exp(-b*b*60.);s+=mix(uColA,uColB,r.w)*f*smoothstep(34.,24.,r.z);}}return s;}
 uniform sampler3D tN3;uniform float uCloudShadow,uTime;uniform vec3 uSunDir;
 float cloudShade(vec3 w){vec2 p=(w.xz-uSunDir.xz/max(uSunDir.y,.2)*w.y)*.010+vec2(uTime*.0035,uTime*.0012);float c=textureLod(tN3,vec3(p,.31),0.).r;return 1.-uCloudShadow*smoothstep(.35,.62,c);}
 `;
