@@ -2,7 +2,7 @@
 
 A 3D puzzle adventure that runs in the browser. You carry a coloured light through five impossible worlds. What your light touches becomes real, bells wake sleeping stones, staircases turn, water rises, shadows become bridges and gravity can be asked to change its mind.
 
-Eleven levels, five worlds, one hidden relic in each level. The original rhythm climb is still here too, untouched, in `classic/`.
+Fourteen levels, five worlds, one hidden relic in each level. The original rhythm climb is still here too, untouched, in `classic/`.
 
 ## Play
 
@@ -42,7 +42,7 @@ npm test             # prove every level solvable, then have a bot play them all
 npm install && npm run bundle     # rebuild play-offline.html after a change
 ```
 
-Useful address options: `?level=3` opens a level directly (0 to 10), `?q=low`, `?q=medium` and `?q=high` force a graphics setting.
+Useful address options: `?level=3` opens a level directly (0 to 13), `?q=low`, `?q=medium` and `?q=high` force a graphics setting.
 
 ## Credits
 
