@@ -1,0 +1,1 @@
+{"name":"pagoda-path","version":"7.0.0","private":true,"type":"module","scripts":{"test":"node tests/levels.test.mjs","bundle":"node tools/bundle.mjs"},"devDependencies":{"esbuild":"^0.28.2"}}
