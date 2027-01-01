@@ -1,0 +1,4 @@
+// npm install && node build.mjs   ->  dist/index.html, one file that also opens with a double click
+import { build } from 'esbuild'; import { readFileSync, writeFileSync, mkdirSync } from 'fs'; import { fileURLToPath } from 'url';
+const at = p => fileURLToPath(new URL(p, import.meta.url)), out = await build({ entryPoints: [at('game.js')], bundle: true, minify: true, format: 'iife', target: 'es2022', write: false, charset: 'utf8', alias: { three: at('three.module.min.js') } });
+const js = out.outputFiles[0].text.replace(/<\/script/g, '<\\/script'); mkdirSync(at('dist'), { recursive: true }); writeFileSync(at('dist/index.html'), readFileSync(at('index.src.html'), 'utf8').replace('/*CSS*/', () => readFileSync(at('style.css'), 'utf8')).replace('/*JS*/', () => js)); console.log('built', (js.length / 1024).toFixed(0) + ' KB');
