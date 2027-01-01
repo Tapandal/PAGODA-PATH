@@ -2,7 +2,7 @@
 
 Short 3D walks to real pagodas, played in the browser on a computer or a phone.
 
-![The gate of Songyue Pagoda](preview.png)
+![The chase through the cedars](preview.png)
 
 - **Daimon-zaka**, Nachi, Japan: 267 stone steps up to a red pagoda, then down to the waterfall.
 - **Songyue Pagoda**, Mount Song, China: an autumn valley, and the oldest brick pagoda still standing in China.
@@ -13,8 +13,9 @@ Open `index.html`. The whole game is in that one file.
 
 To get a link that works on a phone: in this repository open **Settings**, then **Pages**. Under **Branch** choose `main` and `/ (root)`, then press **Save**. After a minute or two the link appears on that page.
 
-Computer: W A S D or arrow keys to walk, Shift to hurry, drag to look, E to look closer, P for a photo.
-Phone: left thumb to walk, right thumb to look around.
+**Chase the crow** (Daimon-zaka): the crow takes your hat, and you run after it. It always flies the safest line, so follow it. Phone: swipe to move, tap to jump, hold to glide. Computer: arrow keys, Space, hold Space.
+
+**Walking** (both paths): on a computer, W A S D or arrow keys to walk, Shift to hurry, drag to look, E to look closer, P for a photo. On a phone, left thumb to walk, right thumb to look around.
 
 If it runs slowly, pick a lower quality under Settings in the game.
 

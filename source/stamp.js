@@ -1,8 +1,9 @@
 // The seal the walker carves on the way up. Each thing they stop to look at adds its own cut.
 const RED = '#bf3420';
 /** draws into a size x size square at 0,0; ink 0..1 = how long the stamp was pressed */
-export function stamp(size, seen, ink = .75, seed = 1, path = 'daimon') {
+export function stamp(size, seen, ink = .75, seed = 1, path = 'daimon', plume = null) {
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), has = k => seen.includes(k); g.scale(size / 200, size / 200); g.fillStyle = g.strokeStyle = RED; g.lineCap = g.lineJoin = 'round'; const cut = fn => { g.save(); g.globalCompositeOperation = 'destination-out'; fn(); g.restore(); }, line = (w, ...p) => { g.lineWidth = w; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }, poly = (...p) => { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.fill(); };
+  if (plume) { crown(g, plume); g.save(); g.translate(100, 102); g.scale(.80, .80); g.translate(-100, -100); }
   if (path === 'songyue') square(g, has, cut, line, poly); else {
   g.save(); g.lineWidth = 5; g.beginPath(); g.arc(100, 100, 95, 0, 7); g.stroke(); g.lineWidth = 1.6; g.beginPath(); g.arc(100, 100, 88, 0, 7); g.stroke(); g.beginPath(); g.arc(100, 100, 87, 0, 7); g.clip();
   if (has('glimpse')) { g.beginPath(); g.moveTo(10, 78); g.lineTo(46, 44); g.lineTo(66, 58); g.lineTo(104, 26); g.lineTo(150, 30); g.lineTo(194, 62); g.lineTo(194, 78); g.lineTo(150, 47); g.lineTo(106, 42); g.lineTo(67, 72); g.lineTo(47, 58); g.lineTo(10, 92); g.fill(); }
@@ -13,12 +14,17 @@ export function stamp(size, seen, ink = .75, seed = 1, path = 'daimon') {
   if (has('bamboo')) for (const [x, t] of [[150, 60], [157, 50]]) { line(3.4, [x, 148], [x + 5, t]); cut(() => { for (let y = t + 14; y < 146; y += 17) line(1.6, [x - 4, y], [x + 10, y]); }); for (let i = 0; i < 4; i++) line(2, [x + 4, t + 8 + i * 13], [x + 15, t + 14 + i * 13]); }
   if (has('oji')) { g.beginPath(); g.roundRect(104, 126, 15, 25, [6, 6, 1, 1]); g.fill(); g.fillRect(99, 150, 25, 4); cut(() => line(1.6, [111.5, 132], [111.5, 145])); }
   if (has('bridge')) { for (const [o, w] of [[0, 6], [-11, 3]]) { g.lineWidth = w; g.beginPath(); g.moveTo(24, 172 + o); g.quadraticCurveTo(100, 144 + o, 176, 172 + o); g.stroke(); } for (let i = 0; i < 9; i++) { const u = i / 8 * 2 - 1, y = 158 + u * u * 14; line(2.6, [100 + u * 74, y], [100 + u * 74, y - 14]); } }
-  g.restore(); cut(() => { g.beginPath(); g.roundRect(74, 172, 52, 20, 3); g.fill(); }); g.font = '800 15px "Shippori Mincho","Yu Mincho",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('大門坂', 100, 182.5); }
+  g.restore(); cut(() => { g.beginPath(); g.roundRect(74, 172, 52, 20, 3); g.fill(); }); g.font = '800 15px "Shippori Mincho","Yu Mincho",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('大門坂', 100, 182.5); } if (plume) g.restore();
   // the press: too light leaves it patchy, too long lets the ink spread
   const id = g.getImageData(0, 0, size, size), d = id.data; let s = seed * 9301 + 7; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, N = 24, G = [...Array((N + 1) * (N + 1))].map(rnd), n = (x, y) => { x *= N; y *= N; const i = Math.min(N - 1, x | 0), j = Math.min(N - 1, y | 0), u = x - i, v = y - j, q = (a, b) => G[b * (N + 1) + a]; return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; }; const dry = Math.max(0, .82 - ink) * 1.15; for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const i = (y * size + x) * 4 + 3; if (!d[i]) continue; const k = n(x / size, y / size) * .7 + rnd() * .3; d[i] *= Math.min(1, Math.max(0, (k - dry * .9 + .16) * 5)) * (.72 + .26 * Math.min(1, ink)); } g.putImageData(id, 0, 0);
   if (ink > 1) { const o = document.createElement('canvas'); o.width = o.height = size; const q = o.getContext('2d'); q.filter = `blur(${size / 200 * (ink - 1) * 3}px)`; q.globalAlpha = .7; q.drawImage(c, 0, 0); q.filter = 'none'; q.globalAlpha = 1; q.drawImage(c, 0, 0); return o; } return c;
 }
 
+/** the feathers from a chase stand around the seal, and the hat goes on top when it was caught */
+function crown(g, p) {
+  const n = Math.round(30 * p.n / Math.max(1, p.of)); for (let i = 0; i < n; i++) { const k = Math.ceil(i / 2) * (i % 2 ? 1 : -1), a = Math.PI / 2 + k * (Math.PI * 2 / 30); if (p.hat && Math.sin(a) < -.93) continue; g.save(); g.translate(100 + Math.cos(a) * 81, 102 + Math.sin(a) * 81); g.rotate(a + Math.PI / 2); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-7, -5, -5.5, -13, 0, -17); g.bezierCurveTo(5.5, -13, 7, -5, 0, 0); g.fill(); g.globalCompositeOperation = 'destination-out'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -12); g.stroke(); g.restore(); }
+  if (p.hat) { g.beginPath(); g.moveTo(70, 23); g.quadraticCurveTo(90, 9, 100, 1); g.quadraticCurveTo(110, 9, 130, 23); g.quadraticCurveTo(100, 30, 70, 23); g.fill(); }
+}
 function square(g, has, cut, line, poly) { // Songyue: a square seal with the tower down the middle
   g.lineWidth = 7; g.beginPath(); g.roundRect(7, 7, 186, 186, 7); g.stroke(); g.save(); g.beginPath(); g.rect(14, 14, 172, 172); g.clip();
   if (has('view')) { g.beginPath(); g.arc(154, 42, 15, 0, 7); g.fill(); cut(() => { for (let i = 0; i < 3; i++) line(2, [136, 40 + i * 6], [172, 40 + i * 6]); }); }
